@@ -88,6 +88,8 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
         harmony.Patch(AccessTools.Method(typeof(GameClient), nameof(GameClient.Update)),
             prefix: new HarmonyMethod(typeof(ClientPlugin), nameof(BeforeClientUpdate)));
         harmony.Patch(sendPassword, postfix: new HarmonyMethod(typeof(ClientPlugin), nameof(AfterPasswordSent)));
+        harmony.Patch(AccessTools.PropertyGetter(typeof(ServerContentPackage), nameof(ServerContentPackage.RegularPackage)),
+            postfix: new HarmonyMethod(typeof(ClientPlugin), nameof(PreferEnabledBaroHubPackage)));
         harmony.Patch(AccessTools.Method(typeof(GameClient), "ReadInitialUpdate", [typeof(IReadMessage)]),
             prefix: new HarmonyMethod(typeof(ClientPlugin), nameof(BeforeInitialLobby)),
             postfix: new HarmonyMethod(typeof(ClientPlugin), nameof(AfterInitialLobby)));
@@ -245,7 +247,7 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
     {
         if (active is not { } plugin || plugin.clientPeer.GetValue(__instance) is not { } peer ||
             ReferenceEquals(peer, plugin.previousPeer)) { return; }
-        plugin.OnNewPeer(peer);
+        plugin.OnNewPeer(__instance, peer);
     }
 
     private static void AfterPasswordSent(object __instance, string __0)

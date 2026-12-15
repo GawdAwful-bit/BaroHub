@@ -21,8 +21,20 @@ internal static class AtomicJsonFile
 
             // Windows Move with overwrite fails if a worker has the destination open,
             // even when the worker grants delete sharing. Replace supports those readers.
-            if (File.Exists(path)) { File.Replace(pending, path, destinationBackupFileName: null); }
-            else { File.Move(pending, path); }
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(path)) { File.Replace(pending, path, destinationBackupFileName: null); }
+                    else { File.Move(pending, path); }
+                    break;
+                }
+                catch (IOException error) when (attempt < 10 && IsPublicationConflict(error))
+                {
+                    // A reader without delete sharing can briefly block both operations.
+                    Thread.Sleep(10);
+                }
+            }
         }
         finally
         {

@@ -71,7 +71,9 @@ function Set-BaroHubMod([string] $Build, [string] $Instance, [switch] $Automatic
     $clientEntry = if ($AutomaticHandoff) {
         '  <MainAssemblyInfo assemblypath="%ModDir%/BaroHub.Client.dll" platforms="Windows" targets="Client" />'
     } else { '' }
+    # Workshop adds this declaration. Barotrauma includes it in the network package hash.
     @"
+<?xml version="1.0" encoding="utf-8"?>
 <PluginInfo notsyncedinmultiplayer="$noSync">
   <MainAssemblyInfo assemblypath="%ModDir%/BaroHub.LiveServer.dll" platforms="Windows" targets="Server" />
 $clientEntry

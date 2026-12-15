@@ -28,7 +28,7 @@ The host reads changes while running. It preserves how far the current shift has
 
 ## Install the Steam client
 
-Subscribe to the matching Workshop item, or extract the matching Steam ZIP’s `LocalMods` folder into the Barotrauma installation. Enable one copy of BaroHub. With BaroHub 0.1.7 or later on the client and host, players can join through the campaign lobby without a connection profile. Players on the host network use the LAN address, and internet players use the advertised address. Handoffs keep the address used for the first connection.
+Subscribe to the matching Workshop item, or extract the matching Steam ZIP’s `LocalMods` folder into the Barotrauma installation. When switching from the ZIP to Workshop, close Barotrauma and move the old `LocalMods/BaroHub` folder outside the game installation before enabling the Workshop copy. Barotrauma 1.15.38.1 can select an installed local copy over the enabled Workshop copy during login. With BaroHub 0.1.7 or later on the client and host, players can join through the campaign lobby without a connection profile. Players on the host network use the LAN address, and internet players use the advertised address. Handoffs keep the address used for the first connection.
 
 Start Barotrauma from Steam, enable BaroHub in the Mods menu, and approve its custom code when prompted. Select the campaign in **Server Browser** or use **Direct Join** with the host's entry address. Enter the password in Barotrauma’s normal prompt. After authentication, the lobby supplies the worker ports and BaroHub joins the destination round automatically. The client keeps the password in memory for handoffs during that visit. First-time players start at the campaign's entry station. Returning players rejoin their former crew's original worker if it is still running with a crewmate aboard. Otherwise they return to the last station they visited. A handoff in progress or a recovered hosted session can already have a worker assigned in the save.
 
@@ -36,7 +36,7 @@ To leave, disconnect to the main menu through the game. The worker saves your li
 
 ### Steam Workshop distribution
 
-Barotrauma supports publishing native C# plugins from the Mods menu. Stage only the release mod folder for upload. Keep connection profiles, campaign saves, and Windows host scripts outside the upload folder. Barotrauma asks players to approve the first load of a code mod. Test a subscription against the matching host build before widening the item's visibility. [Workshop publishing guide](https://regalis11.github.io/BaroModDoc/Intro/Publishing.html) [Plugin approval guide](https://regalis11.github.io/BaroModDoc/Plugins/WhatArePlugins.html)
+Barotrauma supports publishing native C# plugins from the Mods menu. Stage only the release mod folder for upload. Keep connection profiles, campaign saves, and Windows host scripts outside the upload folder. After publishing, close the game and move the local publishing copy outside the game installation before testing the subscription. Barotrauma asks players to approve the first load of a code mod. Test a subscription against the matching host build before widening the item's visibility. [Workshop publishing guide](https://regalis11.github.io/BaroModDoc/Intro/Publishing.html) [Plugin approval guide](https://regalis11.github.io/BaroModDoc/Plugins/WhatArePlugins.html)
 
 ## Share and gift assets
 

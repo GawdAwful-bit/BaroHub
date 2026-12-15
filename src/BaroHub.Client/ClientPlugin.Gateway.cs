@@ -11,9 +11,11 @@ public sealed partial class ClientPlugin
     private PropertyInfo serverContentPackages = null!;
     private GameClient? discoveryLobby;
     private TimeSpan discoveryDeadline;
-    private object? enteredPasswordPeer;
+    private GameClient? enteredPasswordClient;
+    private IPEndPoint? enteredPasswordEndpoint;
     private string? enteredPassword;
     private IPEndPoint? queuedWorker;
+    private GameClient? managedWorkerClient;
     private bool discoveredGateway;
 
     private void ApplyLegacyProfile()
@@ -50,21 +52,26 @@ public sealed partial class ClientPlugin
         crewDepartures = options.CrewDepartures;
     }
 
-    private void OnNewPeer(object peer)
+    private void OnNewPeer(GameClient client, object peer)
     {
         previousPeer = peer;
         gatewayLobby = null;
         discoveryLobby = null;
-        if (!ReferenceEquals(peer, enteredPasswordPeer)) { ForgetEnteredPassword(); }
+        var endpoint = EndpointOfPeer(peer);
+        if (!ReferenceEquals(client, enteredPasswordClient) || !Equals(endpoint, enteredPasswordEndpoint))
+        {
+            ForgetEnteredPassword();
+        }
         if (passwordPeer is not null)
         {
             automaticPassword.SetValue(passwordPeer, string.Empty);
             passwordPeer = null;
         }
 
-        var endpoint = EndpointOfPeer(peer);
-        bool managed = endpoint is not null && endpoint.Equals(queuedWorker) && handoff?.IsPending == true;
+        bool managed = endpoint is not null && handoff is { IsPending: true } pending && endpoint.Equals(pending.Destination) &&
+            (endpoint.Equals(queuedWorker) || ReferenceEquals(client, managedWorkerClient));
         queuedWorker = null;
+        managedWorkerClient = managed ? client : null;
         if (discoveredGateway && !managed) { EndDiscoveredSession(); }
         if (endpoint is not null && (managed || !discoveredGateway && IsHubEndpoint(endpoint)) && password.Length > 0)
         {
@@ -82,16 +89,19 @@ public sealed partial class ClientPlugin
             return;
         }
 
-        if (!discoveredGateway && ReferenceEquals(peer, previousPeer))
+        if (!discoveredGateway && GameMain.Client is { } client && ReferenceEquals(peer, clientPeer.GetValue(client)) &&
+            EndpointOfPeer(peer) is { } endpoint)
         {
-            enteredPasswordPeer = peer;
+            enteredPasswordClient = client;
+            enteredPasswordEndpoint = endpoint;
             enteredPassword = attempt;
         }
     }
 
     private void ForgetEnteredPassword()
     {
-        enteredPasswordPeer = null;
+        enteredPasswordClient = null;
+        enteredPasswordEndpoint = null;
         enteredPassword = null;
     }
 
@@ -133,6 +143,8 @@ public sealed partial class ClientPlugin
             return;
         }
 
+        // The first lobby update can arrive while Barotrauma is still enabling its packages.
+        if (Screen.Selected == GameMain.NetLobbyScreen && client.MyClient is not null) { ObserveLobby(client); }
         if (!ReferenceEquals(discoveryLobby, client)) { return; }
         if (client.GameStarted || now >= discoveryDeadline)
         {
@@ -157,7 +169,8 @@ public sealed partial class ClientPlugin
             return;
         }
 
-        password = ReferenceEquals(clientPeer.GetValue(client), enteredPasswordPeer) ? enteredPassword ?? string.Empty : string.Empty;
+        password = ReferenceEquals(client, enteredPasswordClient) && entry.Equals(enteredPasswordEndpoint) ?
+            enteredPassword ?? string.Empty : string.Empty;
         ForgetEnteredPassword();
         source = entry;
         handoff = discovered;
@@ -174,10 +187,22 @@ public sealed partial class ClientPlugin
         discoveredGateway = false;
         gatewayLobby = null;
         queuedWorker = null;
+        managedWorkerClient = null;
         roundToJoin = null;
         roundNotice?.Close();
         roundNotice = null;
         trafficScene = null;
         ApplyLegacyProfile();
+    }
+
+    private static void PreferEnabledBaroHubPackage(ServerContentPackage __instance, ref RegularPackage? __result)
+    {
+        // Preserve the running plugin when the native resolver finds an equivalent local copy first.
+        if (__result is null || __instance.Name != "BaroHub" || __result.Name != __instance.Name ||
+            __result.ModVersion != __instance.Version || !__result.Hash.Equals(__instance.Hash)) { return; }
+
+        var enabled = ContentPackageManager.EnabledPackages.Regular.FirstOrDefault(package =>
+            package.Name == __instance.Name && package.ModVersion == __instance.Version && package.Hash.Equals(__instance.Hash));
+        if (enabled is not null) { __result = enabled; }
     }
 }

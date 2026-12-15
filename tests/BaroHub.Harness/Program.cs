@@ -51,6 +51,7 @@ var tests = new (string Name, Action<Fixture> Run)[]
     ("Offline crew with a saved character are assigned to the voyage without blocking the first join", LateCrewJoin),
     ("A failed voyage boot cancels before release and remains recoverable after release", LiveDepartureRecovery),
     ("Publishing a campaign preserves both snapshots with a concurrent reader", ConcurrentCampaignRead),
+    ("Windows campaign publication survives a reader briefly blocking replacement", TemporarilyLockedCampaign),
     ("Windows readers wait for a campaign name that is briefly unavailable", TemporarilyMissingCampaign),
     ("Automatic handoffs reject unrelated servers and duplicate instructions", AutomaticHandoffReceipts),
     ("Automatic reconnect retries a failed destination without repeating an in-progress join", AutomaticHandoffRetry),
@@ -594,6 +595,29 @@ static void StationProgressPublication(Fixture f)
     Check(master.Snapshot() is { WorldRevision: 3, Shift: 1 });
 }
 
+static void TemporarilyLockedCampaign(Fixture f)
+{
+    if (!OperatingSystem.IsWindows()) { return; }
+    string path = Path.Combine(f.DirectoryPath, "campaign.json");
+    Task write;
+    using (var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+    using (var started = new ManualResetEventSlim())
+    {
+        write = Task.Run(() =>
+        {
+            started.Set();
+            f.Master.SetRunWhileEmpty(true);
+        });
+        Check(started.Wait(TimeSpan.FromSeconds(2)));
+        Check(!write.Wait(TimeSpan.FromMilliseconds(35)));
+        Check(!JsonSerializer.Deserialize<Campaign>(reader)!.RunWhileEmpty);
+    }
+    write.GetAwaiter().GetResult();
+    Check(LocalWorkerLink.ReadWorld(path).RunWhileEmpty);
+    f.Reopen();
+    Check(f.Master.Snapshot().RunWhileEmpty);
+}
+
 static void TemporarilyMissingCampaign(Fixture f)
 {
     if (!OperatingSystem.IsWindows()) { return; }
@@ -714,7 +738,15 @@ static void WorkShiftSettings(Fixture f)
     f.Master.ReloadHubSettings(settings);
     var shorter = f.Master.Snapshot();
     Check(shorter.Shift == 0 && shorter.NextShiftAt == f.Clock.GetUtcNow().AddSeconds(90));
-    Check(NpcTrafficTime.Sample(shorter, f.Clock.GetUtcNow()) == new NpcTrafficTime(before.Fraction, 120, true));
+    var after = NpcTrafficTime.Sample(shorter, f.Clock.GetUtcNow());
+    Check(after == new NpcTrafficTime(before.Fraction, 120, true));
+    var ship = new NpcShipLeg("shipment", 2, 1, 0, 4, [2, 1, 0]);
+    float position = ship.Position(before.Fraction);
+    Check(ship.Position(after.Fraction) == position);
+    var observation = TimeSpan.FromSeconds(12);
+    float oldDistance = ship.Position(before.At(observation)) - position;
+    float newDistance = ship.Position(after.At(observation)) - position;
+    Check(oldDistance > 0f && MathF.Abs(newDistance - oldDistance * before.ShiftSeconds / after.ShiftSeconds) < 0.0001f);
 
     f.Clock.Advance(TimeSpan.FromSeconds(30));
     f.Master.ReportLoadedPlayers(city, []);

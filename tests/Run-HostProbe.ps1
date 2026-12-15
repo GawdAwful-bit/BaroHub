@@ -33,6 +33,18 @@ foreach ($relative in 'Barotrauma.exe','DedicatedServer.exe','DLC','Content','Lo
         throw "The release package unexpectedly includes $relative."
     }
 }
+$clientPluginInfo = [IO.File]::ReadAllText((Join-Path $clientRoot 'LocalMods/BaroHub/PluginInfo.xml'))
+$stream = [IO.MemoryStream]::new()
+$reader = [IO.StreamReader]::new($stream)
+try {
+    [Xml.Linq.XDocument]::Parse($clientPluginInfo).Save($stream)
+    $stream.Position = 0
+    # Barotrauma hashes the XML text including its declaration, with whitespace removed.
+    $workshopPluginInfo = $reader.ReadToEnd()
+    if (($clientPluginInfo -creplace '\s', '') -cne ($workshopPluginInfo -creplace '\s', '')) {
+        throw 'Serializing PluginInfo.xml for Workshop changes its native package hash.'
+    }
+} finally { $reader.Dispose() }
 $launcher = Join-Path $hostRoot 'scripts/Start-BaroHubHost.ps1'
 $campaign = Join-Path $run 'campaign'
 $restored = Join-Path $run 'restored'
@@ -97,6 +109,10 @@ function Stop-TestHost([string] $Data, [Diagnostics.Process] $Process) {
 try {
     $supervisor = Start-TestHost $campaign
     $first = Wait-HostWorker $campaign $supervisor
+    foreach ($instance in 'authority',"worker-$BasePort") {
+        $serverPluginInfo = [IO.File]::ReadAllText((Join-Path $campaign "instances/$instance/LocalMods/BaroHub/PluginInfo.xml"))
+        if ($serverPluginInfo -cne $clientPluginInfo) { throw "The $instance mod manifest differs from the client package." }
+    }
     if ([TimeSpan]::Parse($first.State.ShiftInterval).TotalSeconds -ne 420) { throw 'The initial shift duration was ignored.' }
     $settingsPath = Join-Path $campaign 'world/barohub.settings.json'
     $campaignPath = Join-Path $campaign 'world/campaign.json'
