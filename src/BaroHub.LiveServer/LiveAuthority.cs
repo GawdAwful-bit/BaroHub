@@ -88,7 +88,7 @@ internal sealed class LiveAuthority : IDisposable
             faction => new FactionReputationRules(faction.MinReputation, faction.MaxReputation, faction.InitialReputation,
                 faction.ReputationRecoveryThreshold, faction.ReputationRecoveryPerWorldStep), StringComparer.Ordinal));
         ReadSettings();
-        if (handoffs is not null) { gateway = new LoginGateway(master, world, handoffs); }
+        if (handoffs is not null) { gateway = new LoginGateway(master, world, handoffs, options); }
     }
 
     public void Tick()

@@ -239,9 +239,11 @@ try {
     }
     Write-HostJson $statusFile @{ State = 'Starting' }
     $authorityStop = Join-Path $boot 'authority.stop'
+    $slots = @(for ($i=0; $i -lt $config.WorkerSlots; ++$i) { $config.BasePort + 2 * $i })
     $options = @{
         WorldDirectory=$world; Role='master'; HostStopFile=$authorityStop; ShiftSeconds=$config.ShiftSeconds
         AutomaticHandoff=$true; LoginGateway=$true; GatewayStopFile=$stopSignal
+        AdvertiseHost=$config.AdvertiseHost; GatewayWorkerPorts=$slots
     }
     if ($InitialSave) { $options.InitialSave = $InitialSave }
     $authority = New-BaroHubServer $game $build (Join-Path $root 'instances/authority') $config.ServerName $config.Password $options `
@@ -262,7 +264,6 @@ try {
         $config.EntryWorker = $entry.WorkerId
     }
     $failures = @{}
-    $slots = @(for ($i=0; $i -lt $config.WorkerSlots; ++$i) { $config.BasePort + 2 * $i })
     $started = $false
     $stopping = $false
     while (!$authority.Process.HasExited) {

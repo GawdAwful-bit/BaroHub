@@ -21,8 +21,8 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
     private static ClientPlugin? active;
     private IGameNetwork network = null!;
     private ClientHandoff? handoff;
-    private IPEndPoint source = null!;
-    private HashSet<IPEndPoint> workers = [];
+    private IPEndPoint? source;
+    private ClientOptions? legacyProfile;
     private string password = string.Empty;
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private TimeSpan nextReady;
@@ -58,38 +58,24 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
         network.RegisterHandler<HandoffOpcode, NpcTrafficClock>(HandoffOpcode.NpcTrafficClock, OnNpcTrafficClock);
         network.RegisterHandler<HandoffOpcode, NpcTrafficBatch>(HandoffOpcode.NpcTrafficBatch, OnNpcTrafficBatch);
         network.RegisterHandler<HandoffOpcode, PersonalResearchSnapshot>(HandoffOpcode.PersonalResearch, OnPersonalResearch);
+        network.RegisterHandler<HandoffOpcode, GatewayConfiguration>(HandoffOpcode.GatewayConfiguration, OnGatewayConfiguration);
 
         var path = Environment.GetEnvironmentVariable("BAROHUB_CLIENT_OPTIONS") ??
             Path.Combine(AppContext.BaseDirectory, "LocalMods", "BaroHub", "barohub.client.json");
-        if (!File.Exists(path)) { return; }
-        var options = JsonSerializer.Deserialize<ClientOptions>(File.ReadAllBytes(path))
-            ?? throw new InvalidDataException("BaroHub client settings are missing.");
-        var address = IPAddress.Parse(options.Host);
-        var advertisedAddress = IPAddress.Parse(options.AdvertisedHost ?? options.Host);
-        source = new IPEndPoint(address, options.SourcePort);
-        var ports = (options.WorkerPorts ?? [options.SourcePort, options.DestinationPort]).Distinct().ToArray();
-        if (!ports.Contains(source.Port) || ports.Any(port => port is < 1 or > 65535) || ports.Length < 2 ||
-            string.IsNullOrEmpty(options.Password))
+        if (File.Exists(path))
         {
-            throw new InvalidDataException("BaroHub client settings need two distinct ports and a playtest password.");
+            legacyProfile = JsonSerializer.Deserialize<ClientOptions>(File.ReadAllBytes(path))
+                ?? throw new InvalidDataException("BaroHub client settings are missing.");
+            ApplyLegacyProfile();
         }
-        workers = ports.Select(port => new IPEndPoint(address, port)).ToHashSet();
-        if (options.AlternateHost is { } alternateHost)
-        {
-            var alternate = IPAddress.Parse(alternateHost);
-            workers.UnionWith(ports.Select(port => new IPEndPoint(alternate, port)));
-        }
-        password = options.Password;
-        handoff = new ClientHandoff(workers, advertisedAddress);
-        crewDepartures = options.CrewDepartures;
-        initialConnectQueued = options.ManualJoin;
-        initialJoinPending = options.AutoJoinInitial;
-        loginGateway = options.LoginGateway;
+        initialConnectQueued = legacyProfile?.ManualJoin != false;
+        initialJoinPending = legacyProfile?.AutoJoinInitial == true;
 
         connectCommand = AccessTools.Field(typeof(GameMain), "ConnectCommand");
         Type commandType = connectCommand.FieldType.GenericTypeArguments.Single();
         parseConnectCommand = AccessTools.Method(commandType, "Parse", [typeof(IReadOnlyList<string>)]);
         clientPeer = AccessTools.Property(typeof(GameClient), "ClientPeer");
+        serverContentPackages = AccessTools.Property(clientPeer.PropertyType, "ServerContentPackages");
         serverEndpoint = AccessTools.Field(clientPeer.PropertyType, "ServerEndpoint");
         var lidgrenEndpoint = typeof(GameClient).Assembly.GetType("Barotrauma.Networking.LidgrenEndpoint", throwOnError: true)!;
         netEndpoint = AccessTools.Field(lidgrenEndpoint, "NetEndpoint");
@@ -109,16 +95,14 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
             finalizer: new HarmonyMethod(typeof(ClientPlugin), nameof(LogRoundLoadError)));
         InstallNpcTrafficPatches(harmony);
         InstallNpcEncounterPlanPatches(harmony);
-        if (crewDepartures)
-        {
-            InstallShipyardPatches(harmony);
-            harmony.Patch(AccessTools.Method(typeof(GameClient), nameof(GameClient.RequestStartRound), [typeof(bool)]),
-                prefix: new HarmonyMethod(typeof(ClientPlugin), nameof(BeforeRequestDeparture)));
-            harmony.Patch(AccessTools.Method(typeof(CampaignMode), nameof(CampaignMode.AllowedToManageCampaign), [typeof(ClientPermissions)]),
-                postfix: new HarmonyMethod(typeof(ClientPlugin), nameof(AllowLocalMapSelection)));
-        }
+        InstallShipyardPatches(harmony);
+        harmony.Patch(AccessTools.Method(typeof(GameClient), nameof(GameClient.RequestStartRound), [typeof(bool)]),
+            prefix: new HarmonyMethod(typeof(ClientPlugin), nameof(BeforeRequestDeparture)));
+        harmony.Patch(AccessTools.Method(typeof(CampaignMode), nameof(CampaignMode.AllowedToManageCampaign), [typeof(ClientPermissions)]),
+            postfix: new HarmonyMethod(typeof(ClientPlugin), nameof(AllowLocalMapSelection)));
         PluginServiceProvider.GetService<ISimpleHookService>().RegisterHook<PluginOnPreUpdateDelegate>(Update);
-        Console.WriteLine("BaroHub automatic handoff client initialized.");
+        Console.WriteLine(legacyProfile is null ? "BaroHub client ready for password-only gateway login." :
+            "BaroHub automatic handoff client initialized.");
     }
 
     public void OnContentLoaded() => InstallResearchPatches();
@@ -130,25 +114,29 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
         if (active == this) { active = null; }
         shipyardNotice?.Close();
         handoff = null;
+        password = string.Empty;
+        ForgetEnteredPassword();
     }
 
     private void Update(float _)
     {
+        var now = clock.Elapsed;
+        UpdateGatewayDiscovery(now);
         if (handoff is null) { return; }
         UpdateNpcTrafficScene();
         if (shipyardScreen is not null && !shipyardLoaded && HasShipyardContext(GameMain.Client)) { RequestShipyardCatalog(); }
-        var now = clock.Elapsed;
         if (!initialConnectQueued && GameMain.Instance.HasLoaded)
         {
             initialConnectQueued = true;
-            if (GameMain.Client is null) { QueueConnection(source, "BaroHub voyage"); }
+            if (GameMain.Client is null && source is { } entry) { QueueConnection(entry, "BaroHub voyage"); }
         }
         if (handoff.Expire(now, GameMain.Client is null))
         {
-            Console.WriteLine($"BaroHub could not finish reconnecting. Direct Join {handoff.Destination} to recover your arrival.");
+            Console.WriteLine($"BaroHub could not finish reconnecting. Direct Join {(discoveredGateway ? source : handoff.Destination)} to recover your arrival.");
         }
         if (handoff.TryConnect(now, GameMain.Client is null))
         {
+            queuedWorker = handoff.Destination;
             QueueConnection(handoff.Destination!, handoff.DestinationName);
             Console.WriteLine($"BaroHub connecting to {handoff.Destination}.");
             return;
@@ -164,7 +152,7 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
             Console.WriteLine("BaroHub requested entry to the ongoing station round.");
         }
         if (now < nextReady || GameMain.Client is not { GameStarted: true } client ||
-            Endpoint(client) is not { } endpoint || !workers.Contains(endpoint))
+            Endpoint(client) is not { } endpoint || !IsHubEndpoint(endpoint))
         {
             if (now >= nextReady && gatewayLobby is { } lobby && ReferenceEquals(lobby, GameMain.Client) && !lobby.GameStarted)
             {
@@ -205,11 +193,13 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
 
     private IPEndPoint? Endpoint(GameClient client) => EndpointOfPeer(clientPeer.GetValue(client));
 
-    private bool IsEntryEndpoint(IPEndPoint endpoint) => endpoint.Port == source.Port && workers.Contains(endpoint);
+    private bool IsHubEndpoint(IPEndPoint endpoint) => handoff?.Includes(endpoint) == true;
+
+    private bool IsEntryEndpoint(IPEndPoint endpoint) => endpoint.Port == source?.Port && IsHubEndpoint(endpoint);
 
     private void OnWreckedHull(WreckedHull wreck)
     {
-        if (GameMain.Client is { GameStarted: true } client && Endpoint(client) is { } endpoint && workers.Contains(endpoint) &&
+        if (GameMain.Client is { GameStarted: true } client && Endpoint(client) is { } endpoint && IsHubEndpoint(endpoint) &&
             GameMain.GameSession?.Campaign is MultiPlayerCampaign campaign && campaign.RoundID == wreck.Round &&
             Entity.FindEntityByID(wreck.EntityId) is Submarine { Info.IsWreck: false } hull)
         {
@@ -218,7 +208,7 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
     }
 
     private bool UsesCrewDeparture(GameClient? client) => crewDepartures && Level.IsLoadedOutpost &&
-        client is { GameStarted: true } && Endpoint(client) is { } endpoint && workers.Contains(endpoint);
+        client is { GameStarted: true } && Endpoint(client) is { } endpoint && IsHubEndpoint(endpoint);
 
     private static void AllowLocalMapSelection(ClientPermissions permissions, ref bool __result)
     {
@@ -255,20 +245,12 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
     {
         if (active is not { } plugin || plugin.clientPeer.GetValue(__instance) is not { } peer ||
             ReferenceEquals(peer, plugin.previousPeer)) { return; }
-        plugin.previousPeer = peer;
-        var endpoint = plugin.EndpointOfPeer(peer);
-        if (endpoint is not null && plugin.workers.Contains(endpoint))
-        {
-            plugin.passwordPeer = peer;
-            plugin.automaticPassword.SetValue(peer, plugin.password);
-        }
+        plugin.OnNewPeer(peer);
     }
 
-    private static void AfterPasswordSent(object __instance)
+    private static void AfterPasswordSent(object __instance, string __0)
     {
-        if (active is not { } plugin || !ReferenceEquals(__instance, plugin.passwordPeer)) { return; }
-        plugin.automaticPassword.SetValue(__instance, string.Empty);
-        plugin.passwordPeer = null;
+        if (active is { } plugin) { plugin.ObservePassword(__instance, __0); }
     }
 
     private static void BeforeInitialLobby(GameClient __instance, ref GUIComponent[]? __state)
@@ -284,7 +266,7 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
     private static Exception? LogRoundLoadError(Exception? __exception)
     {
         if (__exception is not null && active is { } plugin && GameMain.Client is { } client &&
-            plugin.Endpoint(client) is { } endpoint && plugin.workers.Contains(endpoint))
+            plugin.Endpoint(client) is { } endpoint && plugin.IsHubEndpoint(endpoint))
         {
             Console.Error.WriteLine($"BaroHub round load failed at {endpoint}: {__exception}");
         }
@@ -294,13 +276,7 @@ public sealed partial class ClientPlugin : IBarotraumaPlugin
     private static void AfterInitialLobby(GameClient __instance, GUIComponent[]? __state)
     {
         if (active is not { } plugin) { return; }
-        if (plugin.loginGateway && !__instance.GameStarted && !ReferenceEquals(plugin.gatewayLobby, __instance) &&
-            plugin.Endpoint(__instance) is { } endpoint && plugin.IsEntryEndpoint(endpoint))
-        {
-            plugin.handoff?.BeginGatewayLogin();
-            plugin.gatewayLobby = __instance;
-            plugin.nextReady = TimeSpan.Zero;
-        }
+        plugin.ObserveLobby(__instance);
         if (__state is null || !__instance.GameStarted) { return; }
         plugin.roundToJoin = __instance;
         string waitTitle = TextManager.Get("PleaseWait").ToString();

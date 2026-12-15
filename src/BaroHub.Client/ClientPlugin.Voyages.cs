@@ -26,7 +26,7 @@ public sealed partial class ClientPlugin
     private bool HasVoyageRound(ushort round)
     {
         if (GameMain.Client is not { GameStarted: true } client || Endpoint(client) is not { } endpoint ||
-            !workers.Contains(endpoint) || GameMain.GameSession?.Campaign is not MultiPlayerCampaign campaign ||
+            !IsHubEndpoint(endpoint) || GameMain.GameSession?.Campaign is not MultiPlayerCampaign campaign ||
             campaign.RoundID != round || Level.Loaded is not { } level) { return false; }
 
         if (voyageClient != client || voyageLevel != level || voyageRound != round)

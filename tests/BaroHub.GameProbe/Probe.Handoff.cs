@@ -14,6 +14,11 @@ public sealed partial class Probe
         var id = Guid.NewGuid().ToString("D");
         Verify(new HandoffReady(HandoffReady.CurrentVersion));
         Verify(new GatewayReady(GatewayReady.CurrentVersion));
+        Verify(new GatewayReady(GatewayReady.DiscoveryVersion));
+        Verify(new GatewayConfiguration(GatewayReady.DiscoveryVersion, "203.0.113.1",
+                Enumerable.Range(0, ClientHandoff.MaximumWorkerPorts).Select(slot => 28200 + 2 * slot).ToArray()),
+            (sent, received) => (sent with { WorkerPorts = received.WorkerPorts }) == received &&
+                sent.WorkerPorts.SequenceEqual(received.WorkerPorts));
         Verify(new HandoffOffer(id, "127.0.0.1", 28200));
         Verify(new HandoffOffer(id, "127.0.0.1", 28200, StationRestart: true));
         Verify(new HandoffAttached(id));

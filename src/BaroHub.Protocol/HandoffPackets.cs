@@ -4,13 +4,18 @@ namespace BaroHub.Networking;
 
 internal enum HandoffOpcode { Ready, Offer, Attached, DepartCrew, OpenShipyard, ShipyardCatalog, RequestSubSwap, ApproveSubSwap, DecideSubSwap,
     WreckedHull, VoyageHullPart, VoyageHullReady, NpcTrafficRequest, NpcTrafficClock, NpcTrafficBatch,
-    RetireVoyageHull, VoyageHullRetired, PersonalResearch, GatewayReady }
+    RetireVoyageHull, VoyageHullRetired, PersonalResearch, GatewayReady, GatewayConfiguration }
 
 [NetworkSerialize]
 internal readonly record struct GatewayReady(int Version) : INetSerializableStruct
 {
     public const int CurrentVersion = 1;
+    public const int DiscoveryVersion = 2;
 }
+
+[NetworkSerialize]
+internal readonly record struct GatewayConfiguration(int Version, string AdvertisedHost,
+    [property: NetworkSerialize(ArrayMaxSize = ClientHandoff.MaximumWorkerPorts)] int[] WorkerPorts) : INetSerializableStruct;
 
 [NetworkSerialize]
 internal readonly record struct HandoffReady(int Version, ushort Round = 0) : INetSerializableStruct

@@ -54,7 +54,7 @@ public sealed partial class ClientPlugin
         }
         if (trafficScene is { } previous && previous.Client == client && previous.Map == campaign.Map &&
             previous.Level == level && previous.Round == campaign.RoundID) { return; }
-        trafficScene = Endpoint(client) is { } endpoint && workers.Contains(endpoint)
+        trafficScene = Endpoint(client) is { } endpoint && IsHubEndpoint(endpoint)
             ? new TrafficScene(client, campaign.Map, level, campaign.RoundID)
             : null;
     }

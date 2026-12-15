@@ -69,6 +69,8 @@ function Wait-HostWorker([string] $Data, [Diagnostics.Process] $Process, [long] 
                         $settings = [xml](Get-Content -LiteralPath (Join-Path $authorityPath 'serversettings.xml') -Raw)
                         $workerSettings = [xml](Get-Content -LiteralPath (Join-Path $Data "instances/worker-$BasePort/serversettings.xml") -Raw)
                         if (!$profile.LoginGateway -or !$authority.LoginGateway -or $status.Port -ne ($BasePort + 4) -or
+                            $authority.AdvertiseHost -ne $profile.Host -or
+                            ($authority.GatewayWorkerPorts -join ',') -ne ("$BasePort," + ($BasePort + 2)) -or
                             $profile.SourcePort -ne $status.Port -or $status.Port -notin $profile.WorkerPorts -or
                             $report.Port -notin $profile.WorkerPorts -or [int]$settings.serversettings.port -ne $status.Port -or
                             [int]$settings.serversettings.queryport -ne $status.QueryPort -or

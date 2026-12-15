@@ -42,7 +42,7 @@ public sealed partial class ClientPlugin
         InstallResearchPatches();
         if (researchDlc is null || GameMain.Client is not { GameStarted: true } client ||
             GameMain.GameSession?.Campaign is not MultiPlayerCampaign campaign || campaign.RoundID != snapshot.Round ||
-            Endpoint(client) is not { } endpoint || !workers.Contains(endpoint)) { return; }
+            Endpoint(client) is not { } endpoint || !IsHubEndpoint(endpoint)) { return; }
         var manager = Activator.CreateInstance(researchManager, [XElement.Parse(snapshot.Projects)]);
         ExtraFieldExtensions.GetExtraFields(campaign, researchDlc).Set("ResearchManager", manager);
         researchScene = new ResearchScene(client, campaign, snapshot);

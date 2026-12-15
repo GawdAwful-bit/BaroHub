@@ -23,7 +23,7 @@ public sealed partial class ClientPlugin
     {
         if (active is not { } client) { return; }
         client.encounterClient = __instance;
-        client.encounterPlan = client.Endpoint(__instance) is { } endpoint && client.workers.Contains(endpoint)
+        client.encounterPlan = client.Endpoint(__instance) is { } endpoint && client.IsHubEndpoint(endpoint)
             ? NpcEncounterStart.Read(inc) : null;
     }
 

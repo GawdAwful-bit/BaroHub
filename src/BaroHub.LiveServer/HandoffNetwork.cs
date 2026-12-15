@@ -19,6 +19,7 @@ internal sealed class HandoffNetwork
     public Action<VoyageHullRetired, Client>? ConfirmVoyageRetirement { get; set; }
     public Action<NpcTrafficRequest, Client>? RequestNpcTraffic { get; set; }
     public Action<Client>? RequestGatewayRoute { get; set; }
+    public Action<Client>? RequestGatewayConfiguration { get; set; }
 
     public HandoffNetwork()
     {
@@ -36,7 +37,9 @@ internal sealed class HandoffNetwork
             (message, client) => RequestNpcTraffic?.Invoke(message, client));
         network.RegisterHandler<HandoffOpcode, GatewayReady>(HandoffOpcode.GatewayReady, (message, client) =>
         {
-            if (message.Version == GatewayReady.CurrentVersion && !client.InGame) { RequestGatewayRoute?.Invoke(client); }
+            if (client.InGame) { return; }
+            if (message.Version == GatewayReady.CurrentVersion) { RequestGatewayRoute?.Invoke(client); }
+            if (message.Version == GatewayReady.DiscoveryVersion) { RequestGatewayConfiguration?.Invoke(client); }
         });
     }
 
@@ -57,6 +60,9 @@ internal sealed class HandoffNetwork
 
     public bool IsReady(Client client) => ready.Contains(client);
     public bool IsSceneReady(Client client, ushort round) => scenes.TryGetValue(client, out ushort readyRound) && readyRound == round;
+
+    public void DescribeGateway(Client client, GatewayConfiguration configuration) =>
+        network.SendToClient(client, HandoffOpcode.GatewayConfiguration, configuration);
 
     private void OnDepartCrew(CrewDepartureRequest request, Client client)
     {

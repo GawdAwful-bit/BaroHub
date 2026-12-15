@@ -4,6 +4,7 @@ namespace BaroHub;
 
 public sealed class ClientHandoff(IEnumerable<IPEndPoint> workerEndpoints, IPAddress? advertisedAddress = null)
 {
+    public const int MaximumWorkerPorts = 32;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(2);
     private const int MaxAttempts = 3;
@@ -20,6 +21,21 @@ public sealed class ClientHandoff(IEnumerable<IPEndPoint> workerEndpoints, IPAdd
     public string DestinationName => waitForDisconnect ? "BaroHub station" : "BaroHub session";
 
     public ClientHandoff(IPEndPoint source, IPEndPoint destination) : this([source, destination]) { }
+
+    public static ClientHandoff? FromGateway(IPEndPoint lobby, string advertisedHost, IReadOnlyCollection<int> workerPorts)
+    {
+        if (lobby.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork ||
+            !IPAddress.TryParse(advertisedHost, out var advertised) || advertised.AddressFamily != lobby.AddressFamily ||
+            advertised.Equals(IPAddress.Any) || workerPorts.Count is < 2 or > MaximumWorkerPorts ||
+            workerPorts.Any(port => port is < 1 or > 65535 || port == lobby.Port) ||
+            workerPorts.Distinct().Count() != workerPorts.Count)
+        {
+            return null;
+        }
+        return new ClientHandoff(workerPorts.Select(port => new IPEndPoint(lobby.Address, port)).Append(lobby), advertised);
+    }
+
+    public bool Includes(IPEndPoint endpoint) => workers.Contains(endpoint);
 
     public void BeginGatewayLogin()
     {

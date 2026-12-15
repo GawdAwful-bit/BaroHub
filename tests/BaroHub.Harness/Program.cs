@@ -57,6 +57,7 @@ var tests = new (string Name, Action<Fixture> Run)[]
     ("The assigned worker can reroute the same reconnect if its crew leaves before attachment", ReconnectOfferReroute),
     ("Station restart waits for disconnect and retries at the original endpoint", AutomaticStationRestart),
     ("Local and guest clients validate the same offer and connect to their respective addresses", MixedAddressHandoff),
+    ("Password-only gateway discovery pins handoffs to the lobby address and configured ports", DiscoveredGatewayHandoff),
     ("The campaign login routes only current, ready sessions and preserves reconnect checkpoints", GatewayRouting),
     ("The login rejoins the last visited station when it already has a worker", f => GatewayLastVisitedStation(f, stationOpen: true)),
     ("The login opens the last visited station and leaves the disconnected pilot's submarine at sea", f => GatewayLastVisitedStation(f, stationOpen: false))
@@ -127,6 +128,40 @@ static void NpcRoundReservation(Fixture f)
     Reject(() => master.ResolveNpcEncounters(plan, station, 0, [new(ship.EncounterId, NpcEncounterOutcome.Resumed)]));
     master.ResolveNpcEncounters(rivalPlan, rival, 0, [new(ship.EncounterId, NpcEncounterOutcome.Resumed)]);
     Check(master.Snapshot().NpcEncounterClaims.Count == 0);
+}
+
+static void DiscoveredGatewayHandoff(Fixture _)
+{
+    var wan = IPAddress.Parse("203.0.113.1");
+    var lan = IPAddress.Parse("192.168.10.35");
+    var unrelated = IPAddress.Parse("203.0.113.2");
+    var offer = new IPEndPoint(wan, 28200);
+    foreach (var address in new[] { lan, wan })
+    {
+        var lobby = new IPEndPoint(address, 28206);
+        var handoff = ClientHandoff.FromGateway(lobby, wan.ToString(), [28200, 28202, 28204])!;
+        Check(handoff.Includes(lobby));
+        Check(!handoff.Accept(Guid.NewGuid(), lobby, new(unrelated, 28200), TimeSpan.Zero));
+        Check(!handoff.Accept(Guid.NewGuid(), lobby, new(wan, 28207), TimeSpan.Zero));
+        Check(!handoff.Accept(Guid.NewGuid(), new(unrelated, lobby.Port), offer, TimeSpan.Zero));
+        Guid login = Guid.NewGuid();
+        Check(handoff.Accept(login, lobby, offer, TimeSpan.Zero));
+        Check(handoff.Destination!.Equals(new IPEndPoint(address, 28200)));
+        Check(handoff.TryConnect(TimeSpan.Zero, disconnected: false));
+        Check(handoff.Complete(login, handoff.Destination));
+        var voyage = new IPEndPoint(wan, 28202);
+        Check(handoff.Accept(Guid.NewGuid(), new(address, 28200), voyage, TimeSpan.FromSeconds(1)));
+        Check(handoff.Destination!.Equals(new IPEndPoint(address, 28202)));
+    }
+
+    var localLobby = new IPEndPoint(lan, 28206);
+    foreach (int[] invalidPorts in new int[][] { [], [28200], [28200, 28200], [28200, 28206], [28200, 0], [28200, 65536],
+                 Enumerable.Range(28300, ClientHandoff.MaximumWorkerPorts + 1).ToArray() })
+    {
+        Check(ClientHandoff.FromGateway(localLobby, wan.ToString(), invalidPorts) is null);
+    }
+    Check(ClientHandoff.FromGateway(localLobby, "0.0.0.0", [28200, 28202]) is null);
+    Check(ClientHandoff.FromGateway(localLobby, "::1", [28200, 28202]) is null);
 }
 
 static void AutomaticHandoffReceipts(Fixture _)

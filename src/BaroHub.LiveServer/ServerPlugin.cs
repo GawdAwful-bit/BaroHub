@@ -14,7 +14,8 @@ public sealed record ServerOptions(string WorldDirectory, string Role, Guid Work
     string? VesselOwner = null, string AdvertiseHost = "127.0.0.1", bool DockSinglePilotPlaytest = false,
     bool WaitForDockSignal = false, bool AutomaticHandoff = false, bool StationDeparturePlaytest = false,
     bool CrewSessions = false, string? RoundRecoverySave = null, string[]? RoundRecoveryMissions = null,
-    string? HostStopFile = null, bool AllowStarterHull = false, bool LoginGateway = false, string? GatewayStopFile = null);
+    string? HostStopFile = null, bool AllowStarterHull = false, bool LoginGateway = false, string? GatewayStopFile = null,
+    int[]? GatewayWorkerPorts = null);
 
 public sealed class ServerPlugin : IBarotraumaPlugin
 {
