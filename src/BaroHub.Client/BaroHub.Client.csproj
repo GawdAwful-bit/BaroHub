@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <Target Name="RequireGame" BeforeTargets="ResolveReferences" Condition="!Exists('$(BarotraumaDir)/Barotrauma.dll')">
+    <Error Text="Set BarotraumaDir to the installed Barotrauma directory." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="../BaroHub.Protocol/HandoffPackets.cs" Link="HandoffPackets.cs" />
+    <Compile Include="../BaroHub.Protocol/NpcEncounterStart.cs" Link="NpcEncounterStart.cs" />
+    <Compile Include="../BaroHub.GameIntegration/NativeLiveHull.cs" Link="NativeLiveHull.cs" />
+    <Compile Include="../BaroHub.GameIntegration/NativeNpcEncounterRound.cs" Link="NativeNpcEncounterRound.cs" />
+    <ProjectReference Include="../BaroHub.Core/BaroHub.Core.csproj" />
+    <Reference Include="Barotrauma" HintPath="$(BarotraumaDir)/Barotrauma.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="BarotraumaCore" HintPath="$(BarotraumaDir)/BarotraumaCore.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="XNATypes" HintPath="$(BarotraumaDir)/XNATypes.dll" Private="false" />
+    <Reference Include="MonoGame.Framework.Windows.NetStandard" HintPath="$(BarotraumaDir)/MonoGame.Framework.Windows.NetStandard.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BarotraumaDir)/0Harmony.dll" Private="false" ExternallyResolved="true" />
+  </ItemGroup>
+</Project>

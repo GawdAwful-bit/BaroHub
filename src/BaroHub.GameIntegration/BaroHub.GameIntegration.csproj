@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <Target Name="RequireGame" BeforeTargets="ResolveReferences" Condition="!Exists('$(BarotraumaDir)/DedicatedServer.dll')">
+    <Error Text="Set BarotraumaDir to the installed Barotrauma directory." />
+  </Target>
+  <ItemGroup>
+    <ProjectReference Include="../BaroHub.Core/BaroHub.Core.csproj" />
+    <Reference Include="DedicatedServer" HintPath="$(BarotraumaDir)/DedicatedServer.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="BarotraumaCore" HintPath="$(BarotraumaDir)/BarotraumaCore.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="XNATypes" HintPath="$(BarotraumaDir)/XNATypes.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BarotraumaDir)/0Harmony.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="Lidgren.NetStandard" HintPath="$(BarotraumaDir)/Lidgren.NetStandard.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="Farseer.NetStandard" HintPath="$(BarotraumaDir)/Farseer.NetStandard.dll" Private="false" ExternallyResolved="true" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../BaroHub.Protocol/HandoffPackets.cs" Link="HandoffPackets.cs" />
+    <Compile Include="../BaroHub.Protocol/NpcEncounterStart.cs" Link="NpcEncounterStart.cs" />
+    <ProjectReference Include="../BaroHub.GameIntegration/BaroHub.GameIntegration.csproj" />
+    <Reference Include="DedicatedServer" HintPath="$(BarotraumaDir)/DedicatedServer.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="BarotraumaCore" HintPath="$(BarotraumaDir)/BarotraumaCore.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="XNATypes" HintPath="$(BarotraumaDir)/XNATypes.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BarotraumaDir)/0Harmony.dll" Private="false" ExternallyResolved="true" />
+  </ItemGroup>
+</Project>

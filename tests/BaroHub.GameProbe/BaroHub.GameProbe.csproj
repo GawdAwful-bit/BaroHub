@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <Target Name="RequireGame" BeforeTargets="ResolveReferences" Condition="!Exists('$(BarotraumaDir)/DedicatedServer.dll')">
+    <Error Text="Set BarotraumaDir to the installed Barotrauma directory." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="Probe*.cs" />
+    <Compile Include="../../src/BaroHub.Protocol/HandoffPackets.cs" Link="HandoffPackets.cs" />
+    <Compile Include="../../src/BaroHub.Protocol/NpcEncounterStart.cs" Link="NpcEncounterStart.cs" />
+    <ProjectReference Include="../../src/BaroHub.GameIntegration/BaroHub.GameIntegration.csproj" />
+    <Reference Include="DedicatedServer" HintPath="$(BarotraumaDir)/DedicatedServer.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="BarotraumaCore" HintPath="$(BarotraumaDir)/BarotraumaCore.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="XNATypes" HintPath="$(BarotraumaDir)/XNATypes.dll" Private="false" />
+  </ItemGroup>
+</Project>
