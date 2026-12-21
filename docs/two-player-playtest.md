@@ -11,15 +11,15 @@ When staging a fresh private playtest campaign, carry over the host tester's `wo
 | Players | Passed | Open | Total |
 | --- | ---: | ---: | ---: |
 | Solo | 20 | 1 | 21 |
-| Duo | 52 | 31 | 83 |
+| Duo | 53 | 30 | 83 |
 | Trio | 0 | 5 | 5 |
-| Total | 72 | 37 | 109 |
+| Total | 73 | 36 | 109 |
 
 **Workshop 0.1.16.** Published to the existing friends-only item. A disconnected at Dolgovskoy after docking B’s Dugong. B loaded Wayfarer in Topol while A was offline. The pre-update backup contains both character saves, both stations and both hulls.
 
 **December 20 · Submarine ownership verified after restart.** B owns the docked Dugong at Dolgovskoy. A owns Wayfarer, parked there and shared with Neptune. Both character saves and both cargo manifests matched the shutdown backup.
 
-**Next duo test · W2b.** Both players load into Dolgovskoy. B disconnects first. A stays loaded for 30 seconds, then disconnects. Leave the campaign empty for 30 seconds before A rejoins. Compare the master’s remaining shift time at each step.
+**Next duo test · W4.** B rejoins A in Dolgovskoy. Check Coalition reputation in separate crews, then repeat after B joins A’s crew. The master has A at +6 and B at +5.
 
 **Posse chat update · 0.1.15 host.** Name-based invitations and replies passed live across Topol and the Dolgovskoy voyage. After a clean host restart, the master retained B’s Neptune membership and pending Trident invitation. That test invitation received a one-hour deadline. The host was reset to 120 seconds for new invitations and the original deadline was verified unchanged. Automated tests covered expiration while paused, during downtime and at the acceptance boundary.
 
@@ -175,7 +175,8 @@ Use the [in-game posse and gift commands](hosting.md#share-and-gift-assets).
 - [ ] **W1. Finish map and economy comparisons.** Compare the map seed, locations, routes, gates and discoveries on both clients. Compare station stock or production across a shift and verify that local departures and arrivals do not trigger an extra shift or production cycle. Check that newly reopened workers catch up with map edits.
 - [x] **W1a. Compare live traffic and the shared clock.** A and B compared the ore transport from opposite stations. Both stations and the master agreed at shift 29, revision 474. After the shared voyage and separate landings, the workers in Topol and Dolgovskoy both matched the master at shift 31, revision 538.
   - On 0.1.14 both players reported that the visible ore transport was in sync. At revision 474, shift 29, both workers and the master listed separate Coalition food and ore transports on Topol → Dolgovskoy. Both had age 1, duration 4 and no encounter hold, so their map positions were identical. Only the ore transport was distinguishable on both clients. Track a map display fix and retest that both tooltips are accessible when icons coincide.
-- [ ] **W2b. Work clock when one of two players leaves.** With `runWhileEmpty` off, verify that the clock advances while one player stays loaded, pauses when the last player leaves, and resumes the same partial shift when a player loads back in.
+- [x] **W2b. Work clock when one of two players leaves.** With `runWhileEmpty` off, verify that the clock advances while one player stays loaded, pauses when the last player leaves, and resumes the same partial shift when a player loads back in.
+  - Live on December 20 with ten-minute shifts. B disconnected and the deadline stayed fixed while A remained loaded. All 47 empty samples held shift 59 at 87.068 seconds remaining, even past its original deadline. A returned alone. The deadline moved by 94.880 seconds, matching the empty interval, and the master advanced once to shift 60. The automated harness also verified that enabling runWhileEmpty through the settings file advanced map traffic and station research with zero players and zero workers, then disabling it paused the empty campaign.
 - [ ] **W3. Resolve NPC encounters and rewards.** Defeat a transport once and verify it disappears without cargo delivery. Check the intended native player payout. In a separate run verify delivery once at the correct exit and test recovery of an unresolved encounter after worker loss without duplicating a shipment.
 - [x] **W3b. Release the surviving transport after the last pilot docks.** The food transport stayed active when B landed. After A entered Dolgovskoy, the master released its hold. The shutdown save confirms the same transport advanced from leg age 1 at shift 31 to age 2 at shift 32, with a single entry on the original Topol–Dolgovskoy route.
 - [x] **W3a. Share one transport across opposite-end entry.** Both pilots reported one food transport. Its encounter and hull entity 65531 persisted in the original voyage. Across shifts 29 and 30, the master held it at 38.88% while the ore transport advanced by one shift.
