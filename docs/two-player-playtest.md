@@ -11,15 +11,15 @@ When staging a fresh private playtest campaign, carry over the host tester's `wo
 | Players | Passed | Open | Total |
 | --- | ---: | ---: | ---: |
 | Solo | 20 | 1 | 21 |
-| Duo | 50 | 31 | 81 |
+| Duo | 50 | 33 | 83 |
 | Trio | 0 | 5 | 5 |
-| Total | 70 | 37 | 107 |
+| Total | 70 | 39 | 109 |
 
 **Workshop 0.1.16.** Published to the existing friends-only item. A disconnected at Dolgovskoy after docking B’s Dugong. B loaded Wayfarer in Topol while A was offline. The pre-update backup contains both character saves, both stations and both hulls.
 
 **December 20 · Stale switch rejected.** A remains in Dolgovskoy with an empty berth. B is in Topol with Wayfarer docked and B’s Dugong parked.
 
-**Next duo test · P6.** B offers the parked Dugong in Topol to A in Dolgovskoy. A declines the first offer. Verify the owner, sharing and cargo are unchanged before B tests cancellation.
+**Next duo test · P6.** A checks !gift list and declines B’s parked Dugong by name in Dolgovskoy. If the timer ran out during the restart, B sends a fresh offer from Topol. Check ownership, sharing and cargo before testing cancellation.
 
 **Posse chat update · 0.1.15 host.** Name-based invitations and replies passed live across Topol and the Dolgovskoy voyage. After a clean host restart, the master retained B’s Neptune membership and pending Trident invitation. That test invitation received a one-hour deadline. The host was reset to 120 seconds for new invitations and the original deadline was verified unchanged. Automated tests covered expiration while paused, during downtime and at the acceptance boundary.
 
@@ -163,6 +163,9 @@ Use the [in-game posse and gift commands](hosting.md#share-and-gift-assets).
   - B’s own Dugong was unavailable in the Topol terminal while A piloted it. The master showed one copy assigned to A’s crew and no pending transfer. On December 20 B saw Wayfarer listed as away in Dolgovskoy with Switch and Recall unavailable while A was underway. The master confirmed B was a posse member but could neither pilot nor recall Wayfarer. On arrival A kept their gear. B stayed connected with the same docked Dugong and saw a single selectable Wayfarer. The voyage stopped. The saved station held only B’s 500-item ship. Wayfarer was parked without an operating crew and retained all 512 items. B’s first live switch failed from ashore. The master still listed B aboard the docked ship after a native landing. The first rehearsal missed this because it marked both players ashore manually. Replaying the saved assignment reproduced the rejection. With the station worker confirming B was ashore, the patched replay approved the switch, preserved ownership and cargo checkpoints, and gave only B’s crew helm access. All 82 harness scenarios passed. The live retry passed on December 20. B switched to Wayfarer and could steer while A could not. B found the goggles in the medium steel cabinet. The master recorded one applied switch at Dolgovskoy and no pending transfers or swaps. A retained ownership, B’s crew operated the only active hull, and B’s own Dugong was parked without an operator. Both ships retained Neptune sharing. All 512 and 500 item IDs, types and container assignments matched the backup. The station’s embedded Wayfarer matched its archive byte for byte.
 - [ ] **P4. Offline-owner station management.** A shares a claimed station and goes offline. B queues construction, changes a station setting such as the name, and applies the native reload. On reopen, verify saved changes, cargo and A's ownership. B can see their own research profile and cannot select a project for A, gift the station or change its posse. Verify access is withdrawn after B leaves the posse or A unshares the station. Check that access works while A is online in another session too.
 - [ ] **P6. Submarine gift.** Offer a docked or parked sub, decline it, and verify no change. Test cancellation and an acceptance attempt after the giver logs out. With both players loaded in different workers, accept a fresh offer. Verify the recipient owns the same hull and cargo exactly once, the prior sharing ends, and the new owner can reshare. Confirm an underway hull and a hull in a pending shipyard swap cannot change hands. Reopen the host and check the new owner again.
+  - A received the first cross-station offer. The original prompt required a long ID. The server update supports asset names, a short code for duplicate names and a countdown. In a rehearsal on the saved campaign the old offer received one two-minute window, kept its deadline across a second restart and was declined without changing the hull. All 84 automated scenarios passed. Live replies remain open.
+- [ ] **P6a. Submarine offer timeout.** Leave an offer unanswered for two minutes. Check the remaining time in !gift list. After expiry verify the old code fails, cargo and ownership are unchanged, and the owner can offer again. Use a name to respond to the fresh offer.
+- [ ] **P7a. Station offer timeout.** Let a station offer expire. Verify the recipient cannot claim it, no progress or permissions change and a fresh offer can be answered by station name. Duplicate names should require the short code.
 - [ ] **P7. Station gift.** Offer a claimed station with a saved edit, stored item and pending construction. Accept from another worker. Check that the recipient can manage the same station with all progress intact, the previous owner loses permission, and prior sharing ends. Give the previous owner an active research project before the gift. Verify it stays with their account, including a selection made just before acceptance. Restart and verify ownership, settings and research.
 
 ### Shared map, factions, stations, and DLC
