@@ -6,7 +6,7 @@ A and B are the regular pair. C is the third Steam account where indicated. The 
 
 When staging a fresh private playtest campaign, carry over the host tester's `world/clientpermissions.xml` so they can use `enablecheats`, `killmonsters`, and `fixitems` on every worker. Use the same authenticated Steam account. See [persistent playtest permissions](hosting.md).
 
-## Progress · December 20, 2026
+## Progress · December 22, 2026
 
 | Players | Passed | Open | Total |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ When staging a fresh private playtest campaign, carry over the host tester's `wo
 
 **Workshop 0.1.16.** Published to the existing friends-only item. A disconnected at Dolgovskoy after docking B’s Dugong. B loaded Wayfarer in Topol while A was offline. The pre-update backup contains both character saves, both stations and both hulls.
 
-**December 20 · Paused at Dolgovskoy.** The host shut down with both characters saved in A’s crew and 4 minutes 26 seconds left in shift 60. B owns the docked Dugong. A owns Wayfarer, parked and shared with Neptune. All 500 and 512 item assignments matched the previous backup.
+**December 20 · Dolgovskoy checkpoint.** The host shut down with both characters saved in A’s crew and 4 minutes 26 seconds left in shift 60. B owns the docked Dugong. A owns Wayfarer, parked and shared with Neptune. All 500 and 512 item assignments matched the previous backup.
 
 **Next duo test · W4.** Rejoin Dolgovskoy, check crew membership and record both Coalition standings. In separate crews, have only one player perform a witnessed action and check both personal scores. Rejoin A’s crew and repeat to check that each participating player receives the change once.
 
@@ -182,7 +182,7 @@ Use the [in-game posse and gift commands](hosting.md#share-and-gift-assets).
 - [x] **W3a. Share one transport across opposite-end entry.** Both pilots reported one food transport. Its encounter and hull entity 65531 persisted in the original voyage. Across shifts 29 and 30, the master held it at 38.88% while the ore transport advanced by one shift.
   - On 0.1.14 B departed Topol toward Dolgovskoy without selecting a mission. The native server listed two encounters but explicitly skipped the ore hull because another mission of the same type was active. Only the food hull spawned and B saw it. The master held the food transport at 38.88% of the route and left the ore transport free to advance. The short route made the pause hard to see. Retest overlapping transports separately.
 - [ ] **W4. Personal and effective faction standing.** In separate crews, have a witnessed theft or other credited action affect only the acting crew. Join one crew with different personal standings, check the leader's effective standing, and repeat a credited action. Only the participating loaded members receive the delta, once each. Compare across a leadership change, handoff and reconnect. With a fixture on either side of a faction hostility threshold, compare passive NPC responses separately from a station-wide alarm. Include a mission reward and record the crew that received it.
-  - December 20. The separate-crew Coalition scores were A +6 and B +5. After B joined A’s crew, A saw +6 personal and +6 effective. B saw +5 personal and +6 effective. The master and shutdown save confirmed both readings and A’s leadership. The action, leadership change, travel, NPC response and mission checks remain open.
+  - December 20. The separate-crew Coalition scores were A +6 and B +5. After B joined A’s crew, A saw +6 personal and +6 effective. B saw +5 personal and +6 effective. The master and shutdown save confirmed both readings and A’s leadership. On December 22 the host reopened Dolgovskoy after the Barotrauma and Home & Harbor updates. Before either player joined, the master retained A as leader, A at +6 personal and effective, and B at +5 personal and +6 effective. Confirm these values in both clients. The action, leadership change, travel, NPC response and mission checks remain open.
 - [ ] **W5b. Check a saved station from a second client.** After Solo W5a, have B visit the reopened station and confirm the same layout, marked item and ownership. Check that B joins without an outpost level mismatch.
 - [ ] **W6b. Abandonment and succession with a player active elsewhere.** Repeat Solo W6a with `runWhileEmpty` off and B loaded elsewhere. Verify shifts still advance. Have a later visitor confirm the master recorded the casualties and that the station's new type, faction and access rules reach their client.
 - [ ] **W7. Personal research and generator IDs.** A and B run different projects in separately owned stations. Use a second staffed station owned by A to contribute to A's project. Compare point totals across a shift, then visit another player's station and verify research and locked recipes on both clients. Check that an unlock follows its owner across servers and crew changes. Build and staff workstations in different workers, reopen the stations, and verify assignments still point to the correct stations and generator IDs remain unique.
